@@ -59,12 +59,20 @@ Important **shared** modules (prefer tests here): `src/shared/exposure.ts`, `src
 
 ---
 
+## Package manager
+
+This repo uses **[pnpm](https://pnpm.io/)** only. The lockfile is **`pnpm-lock.yaml`**; do not commit **`package-lock.json`** or **`yarn.lock`**. The `packageManager` field in `package.json` pins a pnpm version for Corepack-compatible workflows.
+
+Enable pnpm via Corepack: `corepack enable` then `corepack prepare pnpm@10.11.0 --activate`, or install pnpm globally.
+
+---
+
 ## Testing & coverage expectations
 
 **Default rule for agents:** When you add or change behavior, **add or update tests in the same change** whenever the code is testable without mocking core logic (we prefer **real** CSV fixtures, **real** `fetch` to public stats URLs where practical, and **real** Papa Parse / JSON parsing).
 
-- Run **`npm test`** before considering work done.
-- Run **`npm run test:coverage`** before merge-worthy changes; HTML report is written under **`coverage/`** (gitignored).
+- Run **`pnpm test`** before considering work done.
+- Run **`pnpm test:coverage`** before merge-worthy changes; HTML report is written under **`coverage/`** (gitignored).
 
 ### Coverage scope (enforced)
 
@@ -80,11 +88,12 @@ If thresholds fail, **add tests** (or split pure logic) rather than lowering bar
 
 | Command | Purpose |
 |---------|---------|
-| `npm run build` | Production bundle to `dist/` (load unpacked in Chrome). |
-| `npm run watch` | Rebuild on change. |
-| `npm test` | Vitest once. |
-| `npm run test:watch` | Vitest watch mode. |
-| `npm run test:coverage` | Vitest with coverage report. |
+| `pnpm install` | Install dependencies (creates/updates `pnpm-lock.yaml`). |
+| `pnpm run build` | Production bundle to `dist/` (load unpacked in Chrome). |
+| `pnpm run watch` | Rebuild on change. |
+| `pnpm test` | Vitest once. |
+| `pnpm run test:watch` | Vitest watch mode. |
+| `pnpm run test:coverage` | Vitest with coverage report. |
 
 ---
 
