@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overdog Exposure</title>
+    <link rel="stylesheet" href="/src/popup/popup.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="header">
+        <h1>Exposure</h1>
+        <p class="sub">Best ball portfolios from your Underdog CSV + live draft hints.</p>
+      </header>
+
+      <section class="panel">
+        <label class="lbl">Step 1 — Import exposures CSV</label>
+        <input id="file" type="file" accept=".csv,text/csv" />
+        <button id="pasteBtn" type="button" class="btn secondary">Paste from clipboard</button>
+        <p class="hint">
+          After you choose a file, your picks are saved immediately. Watch the green summary below — it should
+          show how many rows were stored.
+        </p>
+      </section>
+
+      <div id="dataLoaded" class="callout ok" hidden role="status"></div>
+
+      <section class="panel">
+        <label class="lbl" for="tourney">Step 2 — Tournament scope (affects every % on this page)</label>
+        <select id="tourney"></select>
+        <p class="hint">
+          <strong>All tournaments</strong> is usually what you want: it counts every pick row from your CSV.
+          Choose a specific tournament name only if you want exposure % restricted to that contest’s entries.
+        </p>
+      </section>
+
+      <section class="panel row">
+        <button id="refreshPlayers" type="button" class="btn">Refresh player index</button>
+        <span id="indexMeta" class="meta"></span>
+      </section>
+
+      <section class="panel">
+        <label class="lbl" for="search">Search player</label>
+        <input id="search" type="search" placeholder="Name or appearance UUID…" autocomplete="off" />
+        <ul id="results" class="results"></ul>
+      </section>
+
+      <section class="panel detail" id="detail" hidden>
+        <div id="detailName" class="detail-name"></div>
+        <div id="detailPct" class="detail-pct"></div>
+        <div id="detailSub" class="detail-sub"></div>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script type="module" src="/src/popup/main.ts"></script>
+  </body>
+</html>
