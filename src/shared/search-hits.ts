@@ -1,18 +1,20 @@
-import { computeExposure, exposurePercent } from "./exposure.js";
+import {
+  appearanceDisplayParts,
+  computeExposure,
+  exposurePercent,
+  formatPlayerPipeLine,
+} from "./exposure.js";
 import type { AppearanceId, PickRow, PlayerIndexEntry } from "./types.js";
 
 export type ExposureSearchHit = {
   id: AppearanceId;
+  /** Sort / filter string (pipe line). */
   label: string;
+  name: string;
+  position: string;
+  team: string;
   pct: number;
 };
-
-function labelFromIndex(id: AppearanceId, ix: Record<string, PlayerIndexEntry>): string {
-  const e = ix[id];
-  if (!e) return id;
-  const name = [e.firstName, e.lastName].filter(Boolean).join(" ").trim();
-  return name ? `${name} · ${e.position}` : id;
-}
 
 const DEFAULT_LIMIT = 40;
 
@@ -33,16 +35,31 @@ export function computeSearchHits(
   const ids = new Set<string>([...Object.keys(playerIndex), ...Object.keys(exposureByAppearance)]);
   const hits: ExposureSearchHit[] = [];
   for (const id of ids) {
-    const label = labelFromIndex(id, playerIndex);
+    const parts = appearanceDisplayParts(id, picks, playerIndex);
+    const label = formatPlayerPipeLine(parts.name, parts.position, parts.team);
+    const labelLower = label.toLowerCase();
     const rowMatch = picks.some(
       (p) =>
         p.appearance === id && `${p.firstName} ${p.lastName}`.toLowerCase().includes(q),
     );
     const match =
-      !q || id.toLowerCase().includes(q) || label.toLowerCase().includes(q) || rowMatch;
+      !q ||
+      id.toLowerCase().includes(q) ||
+      labelLower.includes(q) ||
+      parts.name.toLowerCase().includes(q) ||
+      parts.position.toLowerCase().includes(q) ||
+      parts.team.toLowerCase().includes(q) ||
+      rowMatch;
     if (!match) continue;
     const c = exposureByAppearance[id] ?? 0;
-    hits.push({ id, label, pct: exposurePercent(c, denom) });
+    hits.push({
+      id,
+      label,
+      name: parts.name,
+      position: parts.position,
+      team: parts.team,
+      pct: exposurePercent(c, denom),
+    });
   }
   hits.sort((a, b) => b.pct - a.pct || a.label.localeCompare(b.label));
   return hits.slice(0, limit);

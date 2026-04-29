@@ -42,6 +42,8 @@ export interface ExposureSnapshot {
   picks: PickRow[];
   tournamentFilter: string | null;
   importedAt: string | null;
+  /** Maps `PickRow.tournament` (CSV value) → name the user chose when the CSV used opaque IDs. */
+  tournamentLabels: Record<string, string>;
 }
 
 export interface LivePickHint {
@@ -58,7 +60,27 @@ export const STORAGE_KEYS = {
   playerIndexAt: "overdog_player_index_at_v1",
   apiSettings: "overdog_api_settings_v1",
   overlayUi: "overdog_overlay_ui_v1",
+  detachedWindowId: "overdog_detached_window_id_v1",
+  tournamentLabels: "overdog_tournament_labels_v1",
+  aiAssistant: "overdog_ai_assistant_v1",
 } as const;
+
+/** Optional BYO API key for chat completions (OpenAI-compatible). Stored only in extension local storage. */
+export interface AiAssistantSettingsV1 {
+  version: 1;
+  /** Never send to content scripts or snapshots. */
+  apiKey: string;
+  /** Base URL without trailing slash, e.g. https://api.openai.com/v1 */
+  baseUrl: string;
+  model: string;
+}
+
+export const DEFAULT_AI_ASSISTANT: AiAssistantSettingsV1 = {
+  version: 1,
+  apiKey: "",
+  baseUrl: "https://api.openai.com/v1",
+  model: "gpt-4o-mini",
+};
 
 /** Persisted drag position + chrome for the in-page exposure panel (content script). */
 export interface OverlayUiStateV1 {

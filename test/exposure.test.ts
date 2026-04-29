@@ -77,5 +77,6 @@ describe("formatPlayerLabel", () => {
     const r = rows[0];
     expect(r).toBeDefined();
     expect(formatPlayerLabel(r!)).toContain("Emeka");
+    expect(formatPlayerLabel(r!)).toContain("|");
   });
 });

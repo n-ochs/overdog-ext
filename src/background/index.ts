@@ -1,11 +1,54 @@
 import {
+  appearanceDisplayParts,
   computeExposure,
   exposurePercent,
+  formatPlayerPipeLine,
   parseExposureCsv,
 } from "../shared/exposure.js";
 import type { BgRequest, BgResponse } from "../shared/messages.js";
 import type { ApiSettings, LivePickHint, PickRow, PlayerIndexEntry } from "../shared/types.js";
 import { DEFAULT_API_SETTINGS, STORAGE_KEYS } from "../shared/types.js";
+
+const DETACHED_POPUP_PATH = "popup.html?mode=window";
+
+async function openOrFocusDetachedWindow(): Promise<
+  { ok: true } | { ok: false; error: string }
+> {
+  const url = chrome.runtime.getURL(DETACHED_POPUP_PATH);
+  const stored = await chrome.storage.local.get(STORAGE_KEYS.detachedWindowId);
+  const existingId = stored[STORAGE_KEYS.detachedWindowId] as number | undefined;
+  if (existingId !== undefined) {
+    try {
+      await chrome.windows.get(existingId);
+      await chrome.windows.update(existingId, { focused: true });
+      return { ok: true };
+    } catch {
+      await chrome.storage.local.remove(STORAGE_KEYS.detachedWindowId);
+    }
+  }
+  try {
+    const win = await chrome.windows.create({
+      url,
+      type: "popup",
+      width: 456,
+      height: 780,
+      focused: true,
+    });
+    if (win.id === undefined) return { ok: false, error: "Window has no id" };
+    await chrome.storage.local.set({ [STORAGE_KEYS.detachedWindowId]: win.id });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+chrome.windows.onRemoved.addListener((windowId) => {
+  void chrome.storage.local.get(STORAGE_KEYS.detachedWindowId).then((r) => {
+    if (r[STORAGE_KEYS.detachedWindowId] === windowId) {
+      void chrome.storage.local.remove(STORAGE_KEYS.detachedWindowId);
+    }
+  });
+});
 
 async function getSettings(): Promise<ApiSettings> {
   const r = await chrome.storage.local.get(STORAGE_KEYS.apiSettings);
@@ -118,24 +161,19 @@ async function loadImportedAt(): Promise<string | null> {
   return v ? String(v) : null;
 }
 
+async function loadTournamentLabels(): Promise<Record<string, string>> {
+  const r = await chrome.storage.local.get(STORAGE_KEYS.tournamentLabels);
+  return (r[STORAGE_KEYS.tournamentLabels] as Record<string, string> | undefined) ?? {};
+}
+
 function labelForAppearance(
   appearanceId: string,
   picks: PickRow[],
   index: Record<string, PlayerIndexEntry>,
 ): string | null {
-  const ix = index[appearanceId];
-  if (ix) {
-    const name = [ix.firstName, ix.lastName].filter(Boolean).join(" ").trim();
-    const parts = [name, ix.position].filter(Boolean);
-    return parts.join(" · ") || null;
-  }
-  const fromCsv = picks.find((p) => p.appearance === appearanceId);
-  if (fromCsv) {
-    const name = [fromCsv.firstName, fromCsv.lastName].filter(Boolean).join(" ").trim();
-    const parts = [name, fromCsv.position, fromCsv.team].filter(Boolean);
-    return parts.join(" · ") || null;
-  }
-  return null;
+  const parts = appearanceDisplayParts(appearanceId, picks, index);
+  const line = formatPlayerPipeLine(parts.name, parts.position, parts.team);
+  return line === "— | — | —" ? null : line;
 }
 
 async function snapshot(): Promise<BgResponse & { type: "SNAPSHOT" }> {
@@ -143,12 +181,14 @@ async function snapshot(): Promise<BgResponse & { type: "SNAPSHOT" }> {
   const tournamentFilter = await loadTournamentFilter();
   const { denominator, exposureByAppearance } = computeExposure(picks, tournamentFilter);
   const playerIndex = await loadPlayerIndex();
+  const tournamentLabels = await loadTournamentLabels();
   return {
     type: "SNAPSHOT",
     payload: {
       picks,
       tournamentFilter,
       importedAt: await loadImportedAt(),
+      tournamentLabels,
       denominator,
       exposureByAppearance,
       playerIndex,
@@ -234,9 +274,26 @@ async function dispatch(req: BgRequest): Promise<BgResponse> {
       });
       return { type: "OK" };
     }
+    case "SET_TOURNAMENT_LABELS": {
+      const cur = await loadTournamentLabels();
+      const next = { ...cur };
+      for (const [k, v] of Object.entries(req.payload.labels)) {
+        const t = v.trim();
+        if (t) next[k] = t;
+        else delete next[k];
+      }
+      await chrome.storage.local.set({ [STORAGE_KEYS.tournamentLabels]: next });
+      return { type: "OK" };
+    }
     case "REPORT_LIVE_PICK": {
       await mergeLivePick(req.payload.hint);
       return { type: "OK" };
+    }
+    case "OPEN_DETACHED_WINDOW": {
+      const r = await openOrFocusDetachedWindow();
+      return r.ok
+        ? { type: "OPEN_DETACHED_WINDOW_RESULT", payload: { ok: true } }
+        : { type: "OPEN_DETACHED_WINDOW_RESULT", payload: { ok: false, error: r.error } };
     }
     default: {
       const _exhaustive: never = req;

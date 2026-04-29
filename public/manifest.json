@@ -3,11 +3,12 @@
   "name": "Overdog Exposure Assistant",
   "description": "Track Underdog Fantasy best-ball exposure from CSV and during live drafts.",
   "version": "0.1.0",
-  "permissions": ["storage", "scripting", "alarms"],
+  "permissions": ["storage", "scripting", "alarms", "windows"],
   "host_permissions": [
     "https://underdogfantasy.com/*",
     "https://*.underdogfantasy.com/*",
-    "https://stats.underdogfantasy.com/*"
+    "https://stats.underdogfantasy.com/*",
+    "https://api.openai.com/*"
   ],
   "background": {
     "service_worker": "background.js",

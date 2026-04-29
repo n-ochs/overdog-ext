@@ -7,52 +7,143 @@
     <link rel="stylesheet" href="/src/popup/popup.css" />
   </head>
   <body>
-    <main class="wrap">
-      <header class="header">
-        <h1>Exposure</h1>
-        <p class="sub">Best ball portfolios from your Underdog CSV + live draft hints.</p>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="brand-mark" aria-hidden="true">O</span>
+          <div class="brand-text">
+            <span class="brand-title">Overdog</span>
+            <span class="brand-tag">exposure</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="btnSnapshotRefresh" title="Reload">↻</button>
+          <button type="button" class="icon-btn" id="btnSettings" title="Settings" hidden>
+            ⚙
+          </button>
+          <button
+            type="button"
+            class="icon-btn only-detached"
+            id="btnCloseWindow"
+            title="Close window"
+          >
+            ×
+          </button>
+        </div>
       </header>
 
-      <section class="panel">
-        <label class="lbl">Step 1 — Import exposures CSV</label>
-        <input id="file" type="file" accept=".csv,text/csv" />
-        <button id="pasteBtn" type="button" class="btn secondary">Paste from clipboard</button>
-        <p class="hint">
-          After you choose a file, your picks are saved immediately. Watch the green summary below — it should
-          show how many rows were stored.
-        </p>
-      </section>
+      <div id="view-dashboard" class="view" hidden>
+        <div class="context-pill" id="dashContextPill" role="status"></div>
 
-      <div id="dataLoaded" class="callout ok" hidden role="status"></div>
+        <div class="scope-row">
+          <label class="scope-lbl" for="tourney">Tournament scope</label>
+          <div id="tourneySlotDash" class="tourney-slot"></div>
+        </div>
 
-      <section class="panel">
-        <label class="lbl" for="tourney">Step 2 — Tournament scope (affects every % on this page)</label>
-        <select id="tourney"></select>
-        <p class="hint">
-          <strong>All tournaments</strong> is usually what you want: it counts every pick row from your CSV.
-          Choose a specific tournament name only if you want exposure % restricted to that contest’s entries.
-        </p>
-      </section>
+        <nav class="subtabs" aria-label="Main sections">
+          <button type="button" class="subtab active" data-tab="players">Players</button>
+          <button type="button" class="subtab" data-tab="assistant">Assistant</button>
+        </nav>
 
-      <section class="panel row">
-        <button id="refreshPlayers" type="button" class="btn">Refresh player index</button>
-        <span id="indexMeta" class="meta"></span>
-      </section>
+        <section id="panel-players" class="tab-panel">
+          <span id="tab-players-label" class="sr-only">Player search</span>
+          <label class="lbl" for="search">Search</label>
+          <input id="search" type="search" placeholder="Player name…" autocomplete="off" />
+          <ul id="results" class="results"></ul>
 
-      <section class="panel">
-        <label class="lbl" for="search">Search player</label>
-        <input id="search" type="search" placeholder="Name or appearance UUID…" autocomplete="off" />
-        <ul id="results" class="results"></ul>
-      </section>
+          <section class="detail card-dim" id="detail" hidden>
+            <div id="detailName" class="detail-name"></div>
+            <div id="detailPct" class="detail-pct"></div>
+            <div id="detailSub" class="detail-sub"></div>
+          </section>
+        </section>
 
-      <section class="panel detail" id="detail" hidden>
-        <div id="detailName" class="detail-name"></div>
-        <div id="detailPct" class="detail-pct"></div>
-        <div id="detailSub" class="detail-sub"></div>
-      </section>
+        <section id="panel-assistant" class="tab-panel" hidden>
+          <p class="panel-hint">
+            Uses your own API key (OpenAI-compatible). We send a summary of your exposures and your
+            question only to the base URL you set in Settings.
+          </p>
+          <textarea
+            id="aiQuestion"
+            rows="3"
+            placeholder="What should I know about overlaps or concentration? (Optional — leave blank for a short summary.)"
+          ></textarea>
+          <button type="button" class="btn" id="btnAiAsk">Get insights</button>
+          <div id="aiReply" class="ai-reply" hidden></div>
+        </section>
 
-      <p id="status" class="status" role="status"></p>
-    </main>
+        <p id="status" class="status" role="status"></p>
+      </div>
+
+      <div id="view-settings" class="view">
+        <div class="settings-head">
+          <button type="button" class="text-btn" id="btnBackFromSettings" hidden>
+            ← Back
+          </button>
+          <h2 class="settings-title">Settings</h2>
+        </div>
+
+        <p class="sub settings-lead" id="openHint"></p>
+
+        <section class="panel">
+          <label class="lbl">Import exposures CSV</label>
+          <input id="file" type="file" accept=".csv,text/csv" />
+          <button id="pasteBtn" type="button" class="btn secondary">Paste from clipboard</button>
+          <p class="hint">Re-import replaces stored picks. Scope below affects new imports.</p>
+        </section>
+
+        <div id="dataLoaded" class="callout ok" hidden role="status"></div>
+
+        <section class="panel" id="tournamentNamePanel" hidden>
+          <label class="lbl">Name your contests</label>
+          <p class="hint">
+            If the CSV uses long internal IDs for tournaments, add a short display name for each.
+          </p>
+          <div id="tournamentNameFields" class="tourney-label-fields"></div>
+        </section>
+
+        <section class="panel">
+          <label class="lbl" for="tourney">Tournament scope (from CSV)</label>
+          <div id="tourneySlotSettings" class="tourney-slot">
+            <select id="tourney"></select>
+          </div>
+          <p class="hint">Pick which tournament rows count, or all. Reload (↻) after changes if needed.</p>
+        </section>
+
+        <section class="panel row">
+          <button id="refreshPlayers" type="button" class="btn">Refresh player index</button>
+          <span id="indexMeta" class="meta"></span>
+        </section>
+
+        <button id="openDetachedBtn" type="button" class="btn secondary btn-block">
+          Open separate window (keeps this UI open while you browse)
+        </button>
+
+        <section class="panel note-panel">
+          <label class="lbl">Always on top</label>
+          <p class="hint">
+            Chrome does not let extensions keep a window above other windows. Use your OS or another
+            monitor if you need that behavior.
+          </p>
+        </section>
+
+        <section class="panel">
+          <label class="lbl">BYO AI (optional)</label>
+          <p class="hint">
+            Key is stored only in this profile’s extension storage. Uses chat completions (OpenAI-style
+            API). Other hosts may need extra manifest permissions in a dev build.
+          </p>
+          <label class="lbl sm" for="aiKey">API key</label>
+          <input id="aiKey" type="password" autocomplete="off" placeholder="sk-…" />
+          <label class="lbl sm" for="aiBase">Base URL</label>
+          <input id="aiBase" type="url" placeholder="https://api.openai.com/v1" />
+          <label class="lbl sm" for="aiModel">Model</label>
+          <input id="aiModel" type="text" placeholder="gpt-4o-mini" />
+          <button type="button" class="btn secondary" id="btnSaveAi">Save AI settings</button>
+          <p id="settingsStatus" class="status settings-status" role="status"></p>
+        </section>
+      </div>
+    </div>
     <script type="module" src="/src/popup/main.ts"></script>
   </body>
 </html>

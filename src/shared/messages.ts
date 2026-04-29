@@ -7,7 +7,9 @@ export type BgRequest =
   | { type: "LOOKUP"; payload: { appearanceId: string } }
   | { type: "SET_API_SETTINGS"; payload: ApiSettings }
   | { type: "SET_TOURNAMENT_FILTER"; payload: { tournamentFilter: string | null } }
-  | { type: "REPORT_LIVE_PICK"; payload: { hint: LivePickHint } };
+  | { type: "SET_TOURNAMENT_LABELS"; payload: { labels: Record<string, string> } }
+  | { type: "REPORT_LIVE_PICK"; payload: { hint: LivePickHint } }
+  | { type: "OPEN_DETACHED_WINDOW" };
 
 export type BgResponse =
   | {
@@ -30,6 +32,10 @@ export type BgResponse =
     }
   | {
       type: "REFRESH_PLAYER_INDEX_RESULT";
+      payload: { ok: true } | { ok: false; error: string };
+    }
+  | {
+      type: "OPEN_DETACHED_WINDOW_RESULT";
       payload: { ok: true } | { ok: false; error: string };
     }
   | { type: "OK" };

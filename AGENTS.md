@@ -12,7 +12,7 @@ Data sources:
 2. **Optional live updates** via a page-injected `fetch` hook that infers picks from JSON responses (heuristic; may need tuning as APIs change).
 3. **Public stats API** (`stats.underdogfantasy.com`) for **players** and **appearances** to resolve appearance IDs to names/positions.
 
-Storage is **`chrome.storage.local`** (no separate server). The in-page **overlay** shows exposure when hovering elements that expose a UUID in `data-*` attributes; the **popup** supports CSV import, tournament scope, search, and player-index refresh.
+Storage is **`chrome.storage.local`** (no separate server). Optional **BYO AI** settings and API key live under `STORAGE_KEYS.aiAssistant` and are **not** included in content-script snapshots.
 
 ---
 
@@ -37,7 +37,7 @@ Always respect **Underdog’s Terms of Use** and use only **your own** exports a
 
 | Piece | Goal |
 |--------|------|
-| **Popup** | Import exposures CSV; choose **tournament scope** (all tournaments vs one); refresh player name index; search players and see **% of entries** with debounced, sorted results after every data refresh. |
+| **Popup / detached window** | Same UI as toolbar **action popup** or **separate Chrome window**; import CSV; **tournament scope** (friendly names for UUID-like `Tournament` column values via `tournamentLabels` storage); player index refresh; search (`name | position | team` list) with debounced, sorted results. |
 | **In-page overlay** | **Movable, minimizable** panel (Shadow DOM) over `underdogfantasy.com`: on hover, detect appearance UUIDs near the cursor and show **exposure %** and counts; persist **position / minimized / hidden** in storage; FAB chip to restore when hidden. |
 | **Background** | Store picks, filters, player index; serve snapshots and lookups; optional **alarms** to refresh the player index; merge heuristic **live pick** hints. |
 | **Inject script** | Wrap `window.fetch`, post hints for draft-like JSON to the content script (debounced). |

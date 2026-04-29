@@ -63,7 +63,7 @@ void (async () => {
           if (!cur) {
             overlay.setBodyHtml(
               escapeHtml(
-                "No UUID in data-attributes near cursor (site may embed ids differently).",
+                "Hover a pick on the draft page — we need an Underdog player id in the page near your cursor (layout-dependent).",
               ),
             );
             return;

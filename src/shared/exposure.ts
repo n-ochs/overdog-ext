@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import type { AppearanceId, PickRow } from "./types.js";
+import type { AppearanceId, PickRow, PlayerIndexEntry } from "./types.js";
 
 const EXPECTED_HEADERS = [
   "Appearance",
@@ -99,8 +99,38 @@ export function exposurePercent(count: number, denominator: number): number {
   return (100 * count) / denominator;
 }
 
+export function appearanceDisplayParts(
+  appearanceId: string,
+  picks: PickRow[],
+  playerIndex: Record<string, PlayerIndexEntry>,
+): { name: string; position: string; team: string } {
+  const e = playerIndex[appearanceId];
+  let name = "";
+  let position = "";
+  if (e) {
+    name = [e.firstName, e.lastName].filter(Boolean).join(" ").trim();
+    position = e.position.trim();
+  }
+  let team = "";
+  for (const p of picks) {
+    if (p.appearance !== appearanceId) continue;
+    if (!name) name = [p.firstName, p.lastName].filter(Boolean).join(" ").trim();
+    if (!position) position = p.position.trim();
+    if (!team && p.team.trim()) team = p.team.trim();
+    if (name && position && team) break;
+  }
+  if (!name) name = "Unknown player";
+  return { name, position, team };
+}
+
+export function formatPlayerPipeLine(name: string, position: string, team: string): string {
+  const n = name.trim() || "—";
+  const p = position.trim() || "—";
+  const t = team.trim() || "—";
+  return `${n} | ${p} | ${t}`;
+}
+
 export function formatPlayerLabel(row: PickRow): string {
   const name = [row.firstName, row.lastName].filter(Boolean).join(" ").trim();
-  const bits = [name, row.position, row.team].filter(Boolean);
-  return bits.join(" · ");
+  return formatPlayerPipeLine(name, row.position, row.team);
 }
